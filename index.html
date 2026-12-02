@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>文档翻页阅读器 · PDF / Word</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23171922'/%3E%3Cpath d='M8 8h7v16H8z' fill='%235b8cff'/%3E%3Cpath d='M17 8h7v16h-7z' fill='%237aa2ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css?v=2">
+</head>
+<body>
+
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 5.5c0-.8.7-1.5 1.5-1.5H15v22H7.5A1.5 1.5 0 0 1 6 24.5z" fill="currentColor" opacity=".0"/>
+        <path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h7.1v20H6.2A2.2 2.2 0 0 0 4 26.2z" fill="currentColor"/>
+        <path d="M28 6.2A2.2 2.2 0 0 0 25.8 4h-7.1v20h7.1A2.2 2.2 0 0 1 28 26.2z" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand-name">文档翻页阅读器</span>
+    </div>
+
+    <div class="doc-meta">
+      <div class="doc-title" id="docTitle">未打开文档</div>
+      <div class="doc-sub" id="docSub">支持 PDF 与 Word（.docx），文件仅在本地解析</div>
+    </div>
+
+    <div class="tools">
+      <div class="group seg" id="segMode" role="group" aria-label="显示方式">
+        <button type="button" data-mode="single" title="单页显示">单页</button>
+        <button type="button" data-mode="spread" class="on" title="左右对开显示">对开</button>
+      </div>
+
+      <div class="group seg zoom" role="group" aria-label="缩放">
+        <button type="button" id="zoomOut" title="缩小">−</button>
+        <button type="button" id="zoomLabel" class="zoom-label" title="点击恢复适合页面">100%</button>
+        <button type="button" id="zoomIn" title="放大">+</button>
+      </div>
+
+      <div class="group">
+        <button type="button" id="btnPair" class="toggle" title="书籍式配对：首页单独在右侧，其后 2-3、4-5 成对">书籍式配对</button>
+        <button type="button" id="btnSound" class="icon toggle" title="翻页音效">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="soundWave" d="M16.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" id="btnFull" class="icon" title="全屏">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" id="btnOpen" class="primary">打开文档</button>
+      </div>
+      <input type="file" id="fileInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+
+    <div class="viewport" id="viewport">
+      <div class="desk" id="desk">
+        <div class="book-holder" id="bookHolder">
+          <div id="book"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="welcome" id="welcome">
+      <div class="drop-card" id="dropCard">
+        <div class="drop-icon">
+          <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+            <rect x="10" y="8" width="44" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M32 20v22M32 20l-7 7M32 20l7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <path d="M24 46h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h1>把文档拖进来</h1>
+        <p class="welcome-sub">支持 <b>PDF</b> 与 <b>Word（.docx）</b>，支持单页 / 左右对开阅读，翻页带真实纸张卷曲效果。</p>
+        <button type="button" class="primary big" id="btnOpen2">选择文件</button>
+        <button type="button" class="ghost" id="btnDemo">先看示例文档</button>
+        <p class="welcome-tip">文件不会上传，全部在本机浏览器内解析</p>
+      </div>
+    </div>
+
+    <div class="loader" id="loader" hidden>
+      <div class="loader-box">
+        <div class="spinner"></div>
+        <div class="loader-text" id="loaderText">正在解析文档…</div>
+        <div class="loader-bar"><i id="loaderBar" style="width:0%"></i></div>
+      </div>
+    </div>
+
+    <div class="drop-hint" id="dropHint">松开即可打开</div>
+  </main>
+
+  <footer class="bottombar">
+    <button type="button" class="nav" id="prev" title="上一页（←）">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M14 6l-6 6 6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <div class="progress">
+      <input type="range" id="slider" min="1" max="1" value="1" step="1" aria-label="阅读进度">
+    </div>
+    <button type="button" class="nav" id="next" title="下一页（→）">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M10 6l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <div class="page-info" id="pageInfo">— / —</div>
+    <label class="jump">
+      跳转
+      <input type="number" id="jump" min="1" value="1">
+      页
+    </label>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="libs/jszip.min.js"></script>
+<script src="libs/docx-preview.min.js"></script>
+<script src="libs/pdf.min.js"></script>
+<script src="libs/page-flip.browser.js"></script>
+<script src="assets/app.js?v=3"></script>
+</body>
+</html>
